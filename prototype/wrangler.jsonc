@@ -12,8 +12,8 @@
     {
       "binding": "DB",
       "database_name": "ai-builders-guide-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
-      "preview_database_id": "REPLACE_WITH_D1_PREVIEW_DATABASE_ID",
+      "database_id": "96b9eaa2-fcd1-48e7-9d17-96d669273bae",
+      "preview_database_id": "9a172b9b-c382-4126-bdd4-52822147e6b1",
       "migrations_dir": "./migrations"
     }
   ]

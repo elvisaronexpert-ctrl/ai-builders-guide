@@ -1,6 +1,6 @@
 const SESSION_COOKIE = "abg_session";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 14;
-const PASSWORD_ITERATIONS = 120000;
+const PASSWORD_ITERATIONS = 100000;
 
 const STAGE_DEFINITIONS = [
   { key: "briefing", title: "Briefing", order: 1 },
@@ -56,6 +56,24 @@ const DEFAULT_LEARNING = {
   certificateIssuedAt: "",
   certificateError: "",
 };
+
+function normalizeTasks(tasks = DEFAULT_TASKS) {
+  const taskMap = new Map(
+    tasks
+      .filter((task) => task?.id)
+      .map((task) => [task.id, task]),
+  );
+
+  return DEFAULT_TASKS.map((defaultTask) => {
+    const override = taskMap.get(defaultTask.id);
+    return {
+      id: defaultTask.id,
+      title: override?.title || defaultTask.title,
+      reward: Number.isFinite(override?.reward) ? override.reward : defaultTask.reward,
+      done: typeof override?.done === "boolean" ? override.done : defaultTask.done,
+    };
+  });
+}
 
 function json(data, init = {}) {
   const headers = new Headers(init.headers);
@@ -296,12 +314,13 @@ async function getAuthenticatedUser(request, env) {
   };
 }
 
-async function bootstrapProjectState(env, userId, projectInput) {
+async function bootstrapProjectState(env, userId, projectInput, tasksInput = DEFAULT_TASKS) {
   const now = new Date().toISOString();
   const projectId = crypto.randomUUID();
   const project = createDefaultProject(projectInput?.email);
   const mergedProject = { ...project, ...projectInput };
-  const readinessScore = computeReadinessScore(DEFAULT_TASKS);
+  const tasks = normalizeTasks(tasksInput);
+  const readinessScore = computeReadinessScore(tasks);
 
   await env.DB.prepare(
     `INSERT INTO projects (
@@ -354,8 +373,13 @@ async function bootstrapProjectState(env, userId, projectInput) {
       unlockedAt = now;
       completedAt = now;
     } else if (stage.key === "technicalSpec") {
-      status = "in-progress";
+      status = readinessScore === 100 ? "completed" : "in-progress";
       progress = readinessScore;
+      gateStatus = readinessScore === 100 ? "passed" : "open";
+      unlockedAt = now;
+      completedAt = readinessScore === 100 ? now : null;
+    } else if (stage.key === "security" && readinessScore === 100) {
+      status = "in-progress";
       gateStatus = "open";
       unlockedAt = now;
     }
@@ -379,7 +403,7 @@ async function bootstrapProjectState(env, userId, projectInput) {
     );
   });
 
-  const taskStatements = DEFAULT_TASKS.map((task) =>
+  const taskStatements = tasks.map((task) =>
     env.DB.prepare(
       `INSERT INTO tasks (
         id, project_id, task_key, title, description, task_type, required,
@@ -442,7 +466,7 @@ function projectFromRecord(record) {
 
 async function getTasks(env, projectId) {
   if (!projectId) {
-    return DEFAULT_TASKS;
+    return normalizeTasks(DEFAULT_TASKS);
   }
 
   const records = await env.DB.prepare(
@@ -458,11 +482,13 @@ async function getTasks(env, projectId) {
     return DEFAULT_TASKS;
   }
 
-  return records.results.map((task) => ({
-    id: task.task_key,
-    reward: task.xp_reward,
-    done: task.status === "completed",
-  }));
+  return normalizeTasks(
+    records.results.map((task) => ({
+      id: task.task_key,
+      reward: task.xp_reward,
+      done: task.status === "completed",
+    })),
+  );
 }
 
 async function getStages(env, projectId, readinessScore) {
@@ -572,11 +598,12 @@ async function buildAppState(env, user) {
 async function upsertProject(env, userId, project, tasks) {
   const now = new Date().toISOString();
   const existing = await getProjectRecord(env, userId);
-  const readinessScore = computeReadinessScore(tasks);
+  const normalizedTasks = normalizeTasks(tasks);
+  const readinessScore = computeReadinessScore(normalizedTasks);
   const mergedProject = { ...createDefaultProject(project.email), ...project };
 
   if (!existing) {
-    return bootstrapProjectState(env, userId, mergedProject);
+    return bootstrapProjectState(env, userId, mergedProject, normalizedTasks);
   }
 
   await env.DB.prepare(
@@ -613,7 +640,7 @@ async function upsertProject(env, userId, project, tasks) {
     )
     .run();
 
-  const taskStatements = tasks.map((task) =>
+  const taskStatements = normalizedTasks.map((task) =>
     env.DB.prepare(
       `UPDATE tasks
        SET status = ?, xp_reward = ?, completed_at = ?
@@ -817,7 +844,7 @@ async function handlePutAppState(request, env) {
 
   await ensureUserState(env, auth.user.id, auth.user.email);
 
-  const tasks = Array.isArray(body.tasks) && body.tasks.length ? body.tasks : DEFAULT_TASKS;
+  const tasks = Array.isArray(body.tasks) && body.tasks.length ? normalizeTasks(body.tasks) : normalizeTasks(DEFAULT_TASKS);
   const project = body.project ? { ...createDefaultProject(auth.user.email), ...body.project } : createDefaultProject(auth.user.email);
   project.email = project.email || auth.user.email;
 
