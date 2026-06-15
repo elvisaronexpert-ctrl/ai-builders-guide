@@ -1,0 +1,9 @@
+prototype/node_modules/
+prototype/dist/
+prototype/.wrangler/
+prototype/.npm-cache/
+prototype/vite-dev.log
+prototype/vite-dev.err.log
+prototype/*.png
+prototype/.DS_Store
+*.log

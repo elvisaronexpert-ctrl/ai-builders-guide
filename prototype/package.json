@@ -1,0 +1,25 @@
+{
+  "name": "prototype",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "deploy": "vite build && wrangler deploy --config dist/ai_builders_guide/wrangler.json",
+    "db:migrate:local": "wrangler d1 migrations apply ai-builders-guide-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply ai-builders-guide-db --remote"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "5.0.4",
+    "pixelarticons": "^2.1.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "vite": "6.4.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.40.2",
+    "wrangler": "^4.100.0"
+  }
+}

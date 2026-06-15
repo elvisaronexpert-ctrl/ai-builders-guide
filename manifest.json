@@ -1,0 +1,31 @@
+{
+  "project": {
+    "name": "AI Builders Guide",
+    "slug": "ai-builders-guide",
+    "tier": "customer-facing",
+    "status": "planning"
+  },
+  "owners": {
+    "product": "Elvis Aron",
+    "engineering": "Elvis Aron",
+    "security": "TBD",
+    "privacy": "TBD"
+  },
+  "classification": {
+    "dataSensitivity": "confidential",
+    "containsPersonalData": true,
+    "containsSensitivePersonalData": false,
+    "lgpdReviewRequired": true
+  },
+  "delivery": {
+    "repository": "local/ai-builders-guide",
+    "environments": ["dev", "staging", "production"],
+    "changeManagement": "Pull request with mandatory review, decision log updates and rollback plan for medium/high-risk changes"
+  },
+  "tech": {
+    "runtime": "Web application with AI-assisted workflows",
+    "storage": ["PostgreSQL or equivalent relational database", "Object storage for artifacts when needed"],
+    "interfaces": ["Landing Page", "Authenticated Web App", "HTTP API"],
+    "aiProviders": ["OpenAI", "Provider-agnostic architecture for future multi-provider support"]
+  }
+}
